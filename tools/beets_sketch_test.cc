@@ -74,6 +74,7 @@ static void run(float ms) {
   }
 }
 static void pulse() { on_clock(); }
+static bool x_near(long x, long want) { return x > want - 32 && x < want + 128; }
 
 int main() {
   // the engine's defaults on the knobs, as the page starts
@@ -206,6 +207,28 @@ int main() {
     for (int i = 0; i < 40; ++i) { const uint32_t c = seq.step_count(); pulse(); run(gap); steps = steps && seq.step_count() == c + 1; }
   }
   check(steps && clocked, "each CLOCK pulse plays exactly one step, 2 to 90 a second");
+  // SWING follows the CLOCK jack: 125 ms a pulse, so 6000 samples a 16th, give or take a block
+  {
+    knob("SWING", 1.0f); run(300);
+    for (int i = 0; i < 6; ++i) { pulse(); run(125); }
+    on_reset(); run(5);
+    std::vector<long> late[2];
+    for (int i = 0; i < 24; ++i) {
+      const uint32_t c = seq.step_count();
+      const uint64_t s0 = samples_sent;
+      pulse();
+      long at = -1;
+      while (samples_sent < s0 + 6000) { run(0.6f); if (at < 0 && seq.step_count() != c) at = (long)(samples_sent - s0); }
+      late[seq.current_step() & 1].push_back(at);
+    }
+    bool ok = late[0].size() == 12 && late[1].size() == 12;
+    for (long x : late[0]) ok = ok && x > 0 && x <= 96;
+    for (size_t i = 1; i < late[1].size(); ++i) ok = ok && x_near(late[1][i], 2000);
+    printf("swung CLOCK: even 16ths %ld samples after the pulse, odd %ld\n", late[0][3], late[1][3]);
+    check(ok, "SWING follows the CLOCK jack: odd 16ths a third of a pulse late, even ones on it");
+    knob("SWING", 0); run(300);
+    for (int i = 0; i < 4; ++i) { pulse(); run(125); }
+  }
   { const uint32_t c = seq.step_count(); on_clock(); on_clock(); on_clock(); run(20);
     check(seq.step_count() == c + 1, "a bouncing edge counts once"); }
   { const uint32_t c = seq.step_count(); run(3800); const bool waits = seq.step_count() == c && clocked;

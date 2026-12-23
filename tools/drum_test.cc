@@ -275,15 +275,72 @@ int main(int argc, char** argv) {
     check(got == want, half ? "half swing: pairs split 7000 + 5000 samples"
                             : "full swing: pairs split 8000 + 4000 samples (2:1)");
   }
+  // 8c. SWING on an outside clock: each odd 16th is
+  // held back from its pulse by a third of the gap at full swing, which is
+  // exactly where the own clock puts it at the same tempo.
   {
-    kit.Init(kSr);
-    seq.Init(kSr);
-    seq.set_swing(1.0f);
-    for (int s = 0; s < 16; ++s) seq.set_hit(RIM, s, true);
-    seq.set_external_clock(true);
-    seq.Start();
-    const std::vector<long> clocks = {100, 6100, 12100, 18100};
-    check(hit_samples(seq, kit, 20000, clocks) == clocks, "swing leaves an outside clock alone");
+    auto fresh = [&](float swing) {
+      kit.Init(kSr);
+      seq.Init(kSr);
+      for (int s = 0; s < 16; ++s) seq.set_hit(RIM, s, true);
+      seq.set_swing(swing);
+      seq.set_external_clock(true);
+      seq.Start();
+    };
+    std::vector<long> own;
+    {
+      kit.Init(kSr);
+      seq.Init(kSr);
+      for (int s = 0; s < 16; ++s) seq.set_hit(RIM, s, true);
+      seq.set_bpm(120.0f);
+      seq.set_swing(1.0f);
+      seq.Start();
+      own = hit_samples(seq, kit, 40000);
+    }
+    fresh(1.0f);
+    std::vector<long> at = hit_samples(seq, kit, 40000, {0, 6000, 12000, 18000, 24000, 30000, 36000});
+    print_list("swung clock", at);
+    check(at == own && at == std::vector<long>({0, 8000, 12000, 20000, 24000, 32000, 36000}),
+          "full swing on an outside clock lands where the own clock's does");
+    fresh(0.5f);
+    check(hit_samples(seq, kit, 20000, {0, 6000, 12000, 18000}) == std::vector<long>({0, 7000, 12000, 19000}),
+          "half swing on an outside clock: 7000 + 5000 samples");
+    fresh(1.0f);
+    at = hit_samples(seq, kit, 70000, {0, 6000, 12000, 60000, 66000});
+    print_list("a clock that pauses", at);
+    check(at == std::vector<long>({0, 8000, 12000, 62000, 66000}), "a pause in the clock does not stretch the swing");
+    fresh(1.0f);
+    at = hit_samples(seq, kit, 30000, {0, 6000, 12000, 18000, 19000, 20000});
+    print_list("a clock that jumps ahead", at);
+    // 19000 plays two: the held step and the pulse's own
+    check(at == std::vector<long>({0, 8000, 12000, 19000, 20333}) && seq.step_count() == 6, "a clock that speeds up never loses a held step");
+    // the same in blocks of 32, as the module runs, with the pulses between blocks
+    std::vector<float> one(48000), blocks(48000);
+    for (int pass = 0; pass < 2; ++pass) {
+      fresh(0.7f);
+      std::vector<float>& v = pass ? blocks : one;
+      for (long i = 0; i < 48000; i += 32) {
+        if (i % 6016 == 0) seq.Clock();
+        if (pass) seq.Process(kit, &v[i], 32);
+        else for (int j = 0; j < 32; ++j) seq.Process(kit, &v[i + j], 1);
+      }
+    }
+    check(one == blocks, "swung outside clock: block size does not change a sample");
+    // RESET while a step is held: that step still plays, then step 1
+    fresh(1.0f);
+    float x;
+    std::vector<int> order;
+    uint32_t seen = 0;
+    for (long i = 0; i < 26000; ++i) {
+      if (i % 6000 == 0) seq.Clock();
+      if (i == 7000) seq.Reset();
+      seq.Process(kit, &x, 1);
+      if (seq.step_count() != seen) {
+        seen = seq.step_count();
+        order.push_back(seq.current_step());
+      }
+    }
+    check(order == std::vector<int>({0, 1, 0, 1, 2}), "RESET while SWING holds a step: that step, then step 1");
   }
 
   // 9. Outside clock: each pulse plays a step on the very next sample.

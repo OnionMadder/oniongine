@@ -16,6 +16,8 @@ void DrumSequencer::Init(float sample_rate) {
   next_ = current_ = 0;
   step_count_ = 0;
   until_step_ = 0;
+  held_.Reset();
+  reset_waits_ = false;
 }
 
 static bool valid_step(int step) { return step >= 0 && step < DrumSequencer::kMaxSteps; }
@@ -85,6 +87,8 @@ void DrumSequencer::set_swing(float amount) { swing_ = clampf(amount, 0.0f, 1.0f
 void DrumSequencer::set_external_clock(bool on) {
   external_ = on;
   pending_clock_ = false;
+  held_.Reset();
+  reset_waits_ = false;
 }
 
 void DrumSequencer::Clock() {
@@ -99,6 +103,8 @@ void DrumSequencer::Start() {
   playing_ = true;
   next_ = 0;
   until_step_ = 0;
+  held_.Reset();
+  reset_waits_ = false;
 }
 
 void DrumSequencer::Stop() { playing_ = false; }
@@ -125,6 +131,10 @@ void DrumSequencer::StartStep(DrumKit& kit) {
   current_ = next_;
   next_ = (next_ + 1) % pattern_.length;
   ++step_count_;
+  if (reset_waits_) {
+    reset_waits_ = false;
+    next_ = 0;
+  }
 }
 
 void DrumSequencer::Process(DrumKit& kit, float* out, int n) {
@@ -133,13 +143,29 @@ void DrumSequencer::Process(DrumKit& kit, float* out, int n) {
     int run = n - done;
     const bool pulse = external_ && pending_clock_;
     pending_clock_ = false;
-    if (playing_) {
-      if (external_ ? pulse : until_step_ <= 0) StartStep(kit);
-      if (!external_ && until_step_ < run) run = until_step_;
+    if (playing_ && external_) {
+      if (pulse) {
+        // the clock sped up and caught a held step: it plays now, not never
+        if (held_.holding()) {
+          held_.Release();
+          StartStep(kit);
+        }
+        const int32_t late = held_.Pulse(next_ & 1, swing_);
+        if (late > 0) held_.Hold(late);
+        else StartStep(kit);
+      } else if (held_.late() == 0) {
+        held_.Release();
+        StartStep(kit);
+      }
+      if (held_.late() > 0 && held_.late() < run) run = held_.late();
+    } else if (playing_) {
+      if (until_step_ <= 0) StartStep(kit);
+      if (until_step_ < run) run = until_step_;
     }
     kit.Render(out + done, run);
     done += run;
-    if (playing_ && !external_) until_step_ -= run;
+    if (external_) held_.Pass(run);
+    else if (playing_) until_step_ -= run;
   }
 }
 

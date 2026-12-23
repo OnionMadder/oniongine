@@ -51,7 +51,7 @@ EXPORT(og_seq_set_accent) void og_seq_set_accent(int step, int on) {
 }
 EXPORT(og_seq_set_length) void og_seq_set_length(int n) { seq.set_length(n); }
 EXPORT(og_seq_set_bpm) void og_seq_set_bpm(float bpm) { seq.set_bpm(bpm); }
-// 0 straight .. 1 a triplet shuffle; own tempo only (BEETS' SWING knob)
+// 0 straight .. 1 a triplet shuffle; on either clock (BEETS' SWING knob)
 EXPORT(og_seq_set_swing) void og_seq_set_swing(float amount) { seq.set_swing(amount); }
 EXPORT(og_seq_set_external) void og_seq_set_external(int on) { seq.set_external_clock(on != 0); }
 EXPORT(og_seq_clock) void og_seq_clock() { seq.Clock(); }

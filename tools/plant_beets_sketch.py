@@ -21,6 +21,7 @@ FAULTS = [
     ("a beat changes at once", "    seq.Cue(p);\n", "    seq.Cue(p);\n    if (started) seq.Start();\n"),
     ("swing never quite straight", "level[A_SWING] < 0.02f ? 0.0f : ", ""),
     ("no bounce filter", "now - clock_last_us > 1000", "now - clock_last_us > 0 || true"),
+    ("swing off under a clock", "    seq.Clock();\n", "    seq.set_swing(0.0f);\n    seq.Clock();\n"),
     ("never lets go of the clock", "now - clock_heard_ms > CLOCK_GONE_MS", "false"),
     ("lets go too soon", "CLOCK_GONE_MS = 4000", "CLOCK_GONE_MS = 400"),
     ("no fresh start after the clock", "    seq.Start();   // the own", "    // the own"),
@@ -40,8 +41,9 @@ with tempfile.TemporaryDirectory() as t:
         (t / "Beets.ino").write_text(SRC.replace(old, new) if old else SRC, encoding="utf-8")
         subprocess.run(["g++", "-O2", "-std=gnu++17", "-w", "-Itools/esp32_stub", f"-I{t}", "engine/drum_kit.cc", "engine/drum_sequencer.cc",
                         "engine/drum_patterns.cc", "tools/beets_sketch_test.cc", "-o", str(t / "x")], cwd=ROOT, check=True)
-        r = subprocess.run([str(t / "x")], capture_output=True, text=True, timeout=120)
-        ok = (r.returncode != 0) if old else (r.returncode == 0)
+        try: r = subprocess.run([str(t / "x")], capture_output=True, text=True, timeout=30); bad, out = r.returncode != 0, r.stdout
+        except subprocess.TimeoutExpired: bad, out = True, "FAIL  never finished"
+        ok = bad == bool(old)
         missed += not ok
-        print("ok    " if ok else "MISSED", name, "|", next((l[6:] for l in r.stdout.splitlines() if l.startswith("FAIL")), ""))
+        print("ok    " if ok else "MISSED", name, "|", next((l[6:] for l in out.splitlines() if l.startswith("FAIL")), ""))
 print(f"{missed} missed of {len(FAULTS)}"); sys.exit(missed > 0)

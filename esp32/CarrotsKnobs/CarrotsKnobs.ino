@@ -12,7 +12,7 @@
 // facing the other way, so its wires land on BCK 14, DIN 27, LCK 26.
 //
 // - CLOCK: one pulse per 16th. With no pulse for 4 seconds it goes back to
-//   its own 110 BPM, starting from step 1. SWING only works on its own clock.
+//   its own 110 BPM, starting from step 1. SWING works on either.
 // - PATTERN picks one of the 8 grooves, ROLL makes up a new one. Either
 //   starts when the playing groove reaches its end. A rolled groove stays
 //   until PATTERN lands on a different groove, or ROLL is pressed again.

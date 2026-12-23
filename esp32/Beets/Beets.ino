@@ -11,7 +11,7 @@
 // - PATTERN picks one of the 16 beats, and PATTERN CV (0 to 5 V) adds to the
 //   knob. A new beat starts when the playing one ends, so it lands on the one.
 // - CLOCK: one pulse per 16th. With no pulse for 4 seconds BEETS goes back to
-//   its own TEMPO, from step 1. SWING only works on its own TEMPO.
+//   its own TEMPO, from step 1. SWING works on either.
 // - RESET: the next step played is step 1.
 //
 // To upload (Arduino IDE, "esp32" boards by Espressif, 3.0 or later):

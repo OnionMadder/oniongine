@@ -7,6 +7,7 @@
 // ESP32 play the same grooves. Shaped like DrumSequencer on purpose.
 #pragma once
 #include <stdint.h>
+#include "clock_swing.h"
 #include "critter_choir.h"
 
 namespace oniongine {
@@ -37,14 +38,18 @@ class ChoirSequencer {
 
   // --- timing ---
   void set_bpm(float bpm);      // 16th-note steps
-  void set_swing(float amount); // 0..1: 0 straight, 1 a heavy shuffle
+  void set_swing(float amount); // 0..1: 0 straight, 1 a heavy shuffle, on either clock
   void set_external_clock(bool on);
   void Clock();                 // one pulse per 16th, plays on the next sample
+                                // (SWING holds the odd steps back: clock_swing.h)
 
   // --- transport ---
   void Start();
   void Stop();                  // words already sounding finish
-  void Reset() { next_ = 0; }   // the RESET jack: step 1 comes next
+  void Reset() {                // the RESET jack: step 1 comes next (after
+    if (held_.holding()) reset_waits_ = true;   // a step SWING is holding)
+    else next_ = 0;
+  }
   bool playing() const { return playing_; }
   int current_step() const { return playing_ ? current_ : -1; }
   uint32_t step_count() const { return step_count_; }
@@ -67,6 +72,8 @@ class ChoirSequencer {
   bool playing_ = false;
   bool external_ = false;
   bool pending_clock_ = false;
+  ClockSwing held_;             // SWING on an outside clock
+  bool reset_waits_ = false;    // a RESET that came while a step was held
   int next_ = 0;
   int current_ = 0;
   uint32_t step_count_ = 0;

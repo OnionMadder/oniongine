@@ -7,6 +7,7 @@
 // play the same beats.
 #pragma once
 #include <stdint.h>
+#include "clock_swing.h"
 #include "drum_kit.h"
 
 namespace oniongine {
@@ -47,10 +48,11 @@ class DrumSequencer {
 
   // --- timing ---
   void set_bpm(float bpm);   // 16th-note steps
-  void set_swing(float amount); // 0..1: 0 straight, 1 a heavy shuffle (own tempo only)
+  void set_swing(float amount); // 0..1: 0 straight, 1 a heavy shuffle, on either clock
   float swing() const { return swing_; }
   // Outside clock: each Clock() call plays the next step on the next sample,
-  // one pulse per 16th, and the tempo is ignored.
+  // one pulse per 16th, and the tempo is ignored. SWING holds every odd
+  // step back from its pulse (clock_swing.h).
   void set_external_clock(bool on);
   void Clock();
 
@@ -59,7 +61,11 @@ class DrumSequencer {
   void Stop();    // hits already sounding ring out
   // The RESET jack: the next step played is step 1 (on the next pulse with
   // an outside clock, at the next step's time on the own tempo).
-  void Reset() { next_ = 0; }
+  // A step SWING is still holding back plays first.
+  void Reset() {
+    if (held_.holding()) reset_waits_ = true;
+    else next_ = 0;
+  }
   bool playing() const { return playing_; }
   int current_step() const { return playing_ ? current_ : -1; }
   uint32_t step_count() const { return step_count_; }
@@ -82,6 +88,8 @@ class DrumSequencer {
   bool playing_ = false;
   bool external_ = false;
   bool pending_clock_ = false;
+  ClockSwing held_;             // SWING on an outside clock
+  bool reset_waits_ = false;    // a RESET that came while a step was held
   int next_ = 0;
   int current_ = 0;
   uint32_t step_count_ = 0;

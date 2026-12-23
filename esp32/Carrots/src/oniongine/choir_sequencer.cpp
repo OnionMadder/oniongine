@@ -17,6 +17,8 @@ void ChoirSequencer::Init(float sample_rate) {
   next_ = current_ = 0;
   step_count_ = 0;
   until_step_ = 0;
+  held_.Reset();
+  reset_waits_ = false;
 }
 
 static int clamp_length(int n) {
@@ -46,6 +48,8 @@ void ChoirSequencer::set_swing(float amount) { swing_ = clampf(amount, 0.0f, 1.0
 void ChoirSequencer::set_external_clock(bool on) {
   external_ = on;
   pending_clock_ = false;
+  held_.Reset();
+  reset_waits_ = false;
 }
 
 void ChoirSequencer::Clock() {
@@ -60,6 +64,8 @@ void ChoirSequencer::Start() {
   playing_ = true;
   next_ = 0;
   until_step_ = 0;
+  held_.Reset();
+  reset_waits_ = false;
 }
 
 void ChoirSequencer::Stop() { playing_ = false; }
@@ -86,6 +92,10 @@ void ChoirSequencer::StartStep(CritterChoir& choir) {
   current_ = next_;
   next_ = (next_ + 1) % groove_.length;
   ++step_count_;
+  if (reset_waits_) {
+    reset_waits_ = false;
+    next_ = 0;
+  }
 }
 
 void ChoirSequencer::Process(CritterChoir& choir, float* out, int n) {
@@ -94,13 +104,29 @@ void ChoirSequencer::Process(CritterChoir& choir, float* out, int n) {
     int run = n - done;
     const bool pulse = external_ && pending_clock_;
     pending_clock_ = false;
-    if (playing_) {
-      if (external_ ? pulse : until_step_ <= 0) StartStep(choir);
-      if (!external_ && until_step_ < run) run = until_step_;
+    if (playing_ && external_) {
+      if (pulse) {
+        // the clock sped up and caught a held step: it plays now, not never
+        if (held_.holding()) {
+          held_.Release();
+          StartStep(choir);
+        }
+        const int32_t late = held_.Pulse(next_ & 1, swing_);
+        if (late > 0) held_.Hold(late);
+        else StartStep(choir);
+      } else if (held_.late() == 0) {
+        held_.Release();
+        StartStep(choir);
+      }
+      if (held_.late() > 0 && held_.late() < run) run = held_.late();
+    } else if (playing_) {
+      if (until_step_ <= 0) StartStep(choir);
+      if (until_step_ < run) run = until_step_;
     }
     choir.Render(out + done, run);
     done += run;
-    if (playing_ && !external_) until_step_ -= run;
+    if (external_) held_.Pass(run);
+    else if (playing_) until_step_ -= run;
   }
 }
 
