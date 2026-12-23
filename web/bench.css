@@ -1,0 +1,34 @@
+/* Copyright (C) 2026 Onion Madder
+   SPDX-License-Identifier: GPL-3.0-or-later */
+/* Oniongine test bench: plain, high contrast, big type. */
+:root { --bg:#120a1c; --panel:#1f1230; --ink:#f4f0f8; --dim:#cfc6da; --hot:#ff73c8; --go:#00ffa3; --focus:#00ffcc; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.5 system-ui, sans-serif; }
+main { max-width:1100px; margin:0 auto; padding:20px; }
+h1 { margin:0 0 4px; font-size:30px; }
+h1 .sub { color:var(--hot); font-weight:600; }
+h2 { font-size:22px; margin:0 0 10px; }
+.lede, p { color:var(--dim); }
+section { background:var(--panel); border:2px solid #4a3166; border-radius:6px; padding:16px; margin:16px 0; }
+button, select, input { font:inherit; }
+button { background:#2c1a44; color:var(--ink); border:2px solid var(--hot); border-radius:6px; padding:8px 16px; cursor:pointer; }
+button.big { font-size:22px; padding:12px 24px; }
+button:disabled { border-color:#5a4a6a; color:#a99cb8; cursor:default; }
+button[aria-pressed="true"] { background:var(--hot); color:#120a1c; }
+select { background:#2c1a44; color:var(--ink); border:2px solid #6a4a8a; border-radius:4px; padding:4px; }
+:focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+.row { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; margin-bottom:12px; }
+.knobs { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:12px 24px; }
+.knobs label { display:flex; flex-direction:column; font-weight:700; letter-spacing:.06em; }
+.knobs output { color:var(--go); font-weight:400; }
+input[type=range] { accent-color:var(--hot); width:100%; }
+.scroll { overflow-x:auto; }
+.grid { border-collapse:collapse; }
+.grid th, .grid td { border:1px solid #4a3166; padding:4px; text-align:center; }
+.grid th[scope=row] { text-align:left; padding-right:10px; }
+.grid td.now, .grid th.now { background:#3d2160; box-shadow:inset 0 -4px 0 var(--go); }
+.grid select { width:58px; }
+.grid input[type=checkbox] { width:22px; height:22px; accent-color:var(--hot); }
+kbd { background:#2c1a44; border:1px solid #6a4a8a; border-radius:3px; padding:0 5px; font-size:16px; }
+.pads button { font-size:20px; padding:14px 20px; min-width:150px; }
+a { color:var(--go); }

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!-- Copyright (C) 2026 Onion Madder
+     SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oniongine test bench: drum kit</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="bench.css">
+</head>
+<body>
+<main>
+  <h1>Oniongine test bench <span class="sub">drum kit</span></h1>
+  <p class="lede">BEETS' drums in the browser. Press Start, then play the beat or the pads. The acid voice has <a href="index.html">its own bench</a>.</p>
+
+  <p><button id="start" type="button" class="big">Start sound</button> <span id="status" role="status"></span></p>
+
+  <section aria-labelledby="pads-h">
+    <h2 id="pads-h">Pads</h2>
+    <p>Click a pad, or type <kbd>1</kbd> to <kbd>7</kbd>. Hold <kbd>Shift</kbd> for an accent.</p>
+    <div id="pads" class="row pads"></div>
+  </section>
+
+  <section aria-labelledby="seq-h">
+    <h2 id="seq-h">Beat</h2>
+    <div class="row">
+      <button id="play" type="button" disabled>Play</button>
+      <label>Tempo <input id="bpm" type="range" min="70" max="180" value="120"> <output id="bpmv">120</output> BPM</label>
+      <label>Steps <select id="length"><option>8</option><option>12</option><option selected>16</option><option>24</option><option>32</option></select></label>
+      <button id="clear" type="button">Clear</button>
+    </div>
+    <div class="scroll"><table id="grid" class="grid"></table></div>
+  </section>
+
+  <section aria-labelledby="knobs-h">
+    <h2 id="knobs-h">Knobs</h2>
+    <div id="knobs" class="knobs"></div>
+  </section>
+</main>
+<script src="drums.js"></script>
+</body>
+</html>
